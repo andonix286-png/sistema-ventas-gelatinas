@@ -1,0 +1,279 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis ventas de gelatinas</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f4f6;color:#222}
+header{background:#7c3aed;color:white;padding:20px}
+header h1{margin:0;font-size:22px}
+header p{margin:6px 0 0;font-size:14px}
+nav{display:flex;overflow:auto;background:white;gap:8px;padding:10px}
+nav button{border:0;background:#eee;padding:12px;border-radius:9px;white-space:nowrap}
+nav button.active{background:#7c3aed;color:white}
+main{padding:14px;max-width:700px;margin:auto}
+section{display:none}
+section.active{display:block}
+.card{background:white;padding:16px;border-radius:12px;margin-bottom:12px;box-shadow:0 2px 8px #0001}
+input,select{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #ddd;border-radius:8px;font-size:16px}
+button.primary{background:#7c3aed;color:white;border:0;border-radius:8px;padding:12px;width:100%;font-size:16px}
+.item{border-bottom:1px solid #eee;padding:10px 0}
+small{color:#666}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🍮 Mis ventas de gelatinas</h1>
+<p>Control de ventas e inventario</p>
+</header>
+
+<nav>
+<button class="active" onclick="show('inicio',this)">Inicio</button>
+<button onclick="show('productos',this)">Productos</button>
+<button onclick="show('venta',this)">Nueva venta</button>
+<button onclick="show('clientes',this)">Clientes</button>
+<button onclick="show('historial',this)">Historial</button>
+</nav>
+
+<main>
+
+<section id="inicio" class="active">
+<div class="card">
+<h2>Resumen de hoy</h2>
+<h3 id="totalHoy">$0.00</h3>
+<small>Ventas registradas</small>
+</div>
+<div class="card">
+<h3>Bienvenido</h3>
+<p>Registra tus productos y comienza a vender.</p>
+</div>
+</section>
+
+<section id="productos">
+<div class="card">
+<h2>Agregar producto</h2>
+<label>Nombre</label>
+<input id="nombreProducto" placeholder="Ej. Gelatina de mosaico">
+
+<label>Precio en pesos</label>
+<input id="precioProducto" type="number" min="0" step=".01" placeholder="15">
+
+<label>Existencias</label>
+<input id="stockProducto" type="number" min="0" step="1" placeholder="20">
+
+<button class="primary" onclick="agregarProducto()">Guardar producto</button>
+</div>
+
+<div class="card">
+<h3>Mis productos</h3>
+<div id="listaProductos"></div>
+</div>
+</section>
+
+<section id="venta">
+<div class="card">
+<h2>Nueva venta</h2>
+
+<label>Cliente</label>
+<select id="clienteVenta"></select>
+
+<label>Producto</label>
+<select id="productoVenta"></select>
+
+<label>Cantidad</label>
+<input id="cantidadVenta" type="number" min="1" value="1">
+
+<button class="primary" onclick="registrarVenta()">Registrar venta</button>
+</div>
+</section>
+
+<section id="clientes">
+<div class="card">
+<h2>Agregar cliente</h2>
+
+<label>Nombre</label>
+<input id="nombreCliente" placeholder="Nombre del cliente">
+
+<label>Teléfono (opcional)</label>
+<input id="telefonoCliente" placeholder="Teléfono">
+
+<button class="primary" onclick="agregarCliente()">Guardar cliente</button>
+</div>
+
+<div class="card">
+<h3>Mis clientes</h3>
+<div id="listaClientes"></div>
+</div>
+</section>
+
+<section id="historial">
+<div class="card">
+<h2>Historial de ventas</h2>
+<div id="listaVentas"></div>
+</div>
+</section>
+
+</main>
+
+<script>
+const cargar=(k,d)=>JSON.parse(localStorage.getItem(k)||JSON.stringify(d));
+
+let productos=cargar('productos',[
+{id:1,nombre:'Gelatina de mosaico',precio:15,stock:0},
+{id:2,nombre:'Gelatina de agua',precio:10,stock:0}
+]);
+
+let clientes=cargar('clientes',[]);
+let ventas=cargar('ventas',[]);
+
+function guardar(){
+localStorage.setItem('productos',JSON.stringify(productos));
+localStorage.setItem('clientes',JSON.stringify(clientes));
+localStorage.setItem('ventas',JSON.stringify(ventas));
+}
+
+function dinero(n){
+return '$'+Number(n).toFixed(2);
+}
+
+function show(id,b){
+document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+b.classList.add('active');
+actualizar();
+}
+
+function agregarProducto(){
+let n=document.getElementById('nombreProducto').value.trim();
+let p=Number(document.getElementById('precioProducto').value);
+let s=Number(document.getElementById('stockProducto').value);
+
+if(!n||p<0||!Number.isFinite(p)||s<0)
+return alert('Revisa los datos');
+
+productos.push({
+id:Date.now(),
+nombre:n,
+precio:p,
+stock:s
+});
+
+guardar();
+actualizar();
+
+document.getElementById('nombreProducto').value='';
+document.getElementById('precioProducto').value='';
+document.getElementById('stockProducto').value='';
+
+alert('Producto guardado');
+}
+
+function agregarCliente(){
+let n=document.getElementById('nombreCliente').value.trim();
+let t=document.getElementById('telefonoCliente').value.trim();
+
+if(!n)return alert('Escribe el nombre');
+
+clientes.push({
+id:Date.now(),
+nombre:n,
+telefono:t
+});
+
+guardar();
+actualizar();
+
+document.getElementById('nombreCliente').value='';
+document.getElementById('telefonoCliente').value='';
+
+alert('Cliente guardado');
+}
+
+function registrarVenta(){
+let id=Number(document.getElementById('productoVenta').value);
+let c=Number(document.getElementById('clienteVenta').value);
+let q=Number(document.getElementById('cantidadVenta').value);
+let p=productos.find(x=>x.id===id);
+
+if(!p||q<1||!Number.isInteger(q))
+return alert('Selecciona producto y cantidad válida');
+
+if(p.stock<q)
+return alert('No hay suficientes existencias');
+
+ventas.unshift({
+fecha:new Date().toISOString(),
+producto:p.nombre,
+cantidad:q,
+total:p.precio*q,
+cliente:clientes.find(x=>x.id===c)?.nombre||'Público general'
+});
+
+p.stock-=q;
+
+guardar();
+actualizar();
+
+alert('Venta registrada');
+}
+
+function actualizar(){
+
+document.getElementById('listaProductos').innerHTML=
+productos.map(p=>`
+<div class="item">
+<b>${p.nombre}</b><br>
+${dinero(p.precio)} · Stock: ${p.stock}
+</div>
+`).join('')||'Sin productos';
+
+document.getElementById('productoVenta').innerHTML=
+productos.map(p=>`
+<option value="${p.id}">
+${p.nombre} — ${dinero(p.precio)}
+</option>
+`).join('');
+
+document.getElementById('listaClientes').innerHTML=
+clientes.map(c=>`
+<div class="item">
+${c.nombre}<br>
+<small>${c.telefono}</small>
+</div>
+`).join('')||'Sin clientes';
+
+document.getElementById('clienteVenta').innerHTML=
+'<option value="0">Público general</option>'+
+clientes.map(c=>`
+<option value="${c.id}">${c.nombre}</option>
+`).join('');
+
+document.getElementById('listaVentas').innerHTML=
+ventas.map(v=>`
+<div class="item">
+<b>${v.producto}</b> × ${v.cantidad}<br>
+${v.cliente} · ${dinero(v.total)}<br>
+<small>${new Date(v.fecha).toLocaleString()}</small>
+</div>
+`).join('')||'Sin ventas';
+
+let hoy=new Date().toDateString();
+
+document.getElementById('totalHoy').textContent=
+dinero(ventas.filter(v=>
+new Date(v.fecha).toDateString()===hoy
+).reduce((a,v)=>a+v.total,0));
+
+}
+
+actualizar();
+</script>
+
+</body>
+  </html>
+  
